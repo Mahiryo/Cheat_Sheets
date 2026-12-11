@@ -1,0 +1,2401 @@
+{
+  "info": {
+    "_postman_id": "717f02af-9b2e-4efd-ba2a-71238c291f01",
+    "name": "GrowthBook | Controle de triagem IBM e HR",
+    "description": "Clientes são JSON (cliente_id + atributos livres). Coleção baseada nas rotas do projeto growthbook-console (console de controle + triagem Java). Importe também o ambiente local. Execute por pasta ou individualmente; não rode tudo em sequência, pois há operações administrativas e cenários manuais de contingência. URLs locais ajustáveis. Nenhuma credencial incluída. Verificação SSL desligada em todas as requisições (strictSSL=false); o console também conecta sem verificar a cadeia (tlsVerify=false).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Triagem (independente do GrowthBook)",
+      "description": "Execute com os fornecedores e o Java ativos. Não exige sessão do console nem chave GrowthBook.",
+      "item": [
+        {
+          "name": "Estado da triagem",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Encaminhar novo cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "O cliente é um JSON: cliente_id obrigatório, demais campos viram atributos do SDK e são repassados ao fornecedor.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{$guid}}\",\n  \"pais\": \"BR\",\n  \"plano\": \"ouro\",\n  \"segmento\": \"varejo\",\n  \"idade\": 45,\n  \"vip\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Fornecedor válido\", function () { pm.expect(pm.response.json().fornecedor).to.be.oneOf([\"IBM\",\"HR\"]); });",
+                  "pm.test(\"Cliente aceito\", function () { pm.expect(pm.response.json().aceito).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Encaminhar cliente fixo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "Repita para observar atribuição com configuração estável.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{cliente_id}}\",\n  \"pais\": \"BR\",\n  \"vip\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Fornecedor válido\", function () { pm.expect(pm.response.json().fornecedor).to.be.oneOf([\"IBM\",\"HR\"]); });",
+                  "pm.test(\"Cliente aceito\", function () { pm.expect(pm.response.json().aceito).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Encaminhar lote de clientes JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/lote",
+            "description": "De 1 a 500 clientes JSON.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientes\": [\n    {\n      \"cliente_id\": \"lote-1\",\n      \"pais\": \"BR\",\n      \"vip\": true\n    },\n    {\n      \"cliente_id\": \"lote-2\",\n      \"pais\": \"AR\",\n      \"segmento\": \"atacado\"\n    },\n    {\n      \"cliente_id\": \"lote-3\",\n      \"plano\": \"bronze\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Contagens consistentes\", function () { const j=pm.response.json(); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); pm.expect(j.count).to.eql(3); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simular lote de novos clientes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/simular",
+            "description": "De 1 a 500. Distribuição aproximada, não uma cota exata.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": {{quantidade}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Contagens consistentes\", function () { const j=pm.response.json(); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); pm.expect(j.aceitos+j.falhas).to.eql(j.count); });",
+                  "pm.test(\"Todos aceitos (fornecedores simulados ativos)\", function () { const j=pm.response.json(); pm.expect(j.falhas).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Validar quantidade inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/simular",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": 501\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Validar cliente inválido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Validar cliente sem cliente_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pais\": \"BR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Fornecedores simulados",
+      "description": "Chamadas diretas, não passam pela triagem.",
+      "item": [
+        {
+          "name": "IBM - atender",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ibm_url}}/atender",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"IBM aceitou\", function () { const j=pm.response.json(); pm.expect(j.fornecedor).to.eql(\"IBM\"); pm.expect(j.aceito).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "HR - atender",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{hr_url}}/atender",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"HR aceitou\", function () { const j=pm.response.json(); pm.expect(j.fornecedor).to.eql(\"HR\"); pm.expect(j.aceito).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Console de controle",
+      "description": "O Postman deve manter o cookie gbc_sid na mesma URL do console. Conectar é necessário apenas para rotas administrativas.",
+      "item": [
+        {
+          "name": "Status da sessão",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/status",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Estado da triagem via console",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/triagem/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Simular clientes via console",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/triagem/simular",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": {{quantidade}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Contagens consistentes\", function () { const j=pm.response.json(); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); pm.expect(j.aceitos+j.falhas).to.eql(j.count); });",
+                  "pm.test(\"Todos aceitos (fornecedores simulados ativos)\", function () { const j=pm.response.json(); pm.expect(j.falhas).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Conectar ao GrowthBook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/connect",
+            "description": "Informe a secret key no ambiente local. Se GB_SECRET_KEY estiver no .env do console, pode deixar o valor vazio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apiHost\": \"{{gb_api_url}}\",\n  \"apiKey\": \"{{gb_secret_key}}\",\n  \"sdkHost\": \"{{gb_sdk_url}}\",\n  \"tlsVerify\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Sessão conectada\", function () { pm.expect(pm.response.json().ok).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Listar ambientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/environments",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Listar SDK connections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/sdk-connections",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Listar data sources",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/datasources",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Estado dos motores SDK",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/engines/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Consultar log do console",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/log",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Desconectar sessão",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/disconnect",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Flags via console",
+      "description": "Conecte na pasta 03. A criação começa desabilitada; ative no ambiente correto. Use apenas uma instalação de teste.",
+      "item": [
+        {
+          "name": "Listar flags",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Criar flag de roteamento (rollout HR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features",
+            "description": "Crie somente se a flag ainda não existir. O console converte percentual 0–100 em coverage 0–1 e usa hash id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{flag_id}}\",\n  \"owner\": \"{{owner}}\",\n  \"valueType\": \"string\",\n  \"defaultValue\": \"IBM\",\n  \"description\": \"Roteamento IBM/HR - PoC\",\n  \"rule\": {\n    \"type\": \"rollout\",\n    \"value\": \"HR\",\n    \"coverage\": {{hr_percentual}}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Ler flag (guarda dateUpdated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.collectionVariables.set(\"flag_date_updated\", pm.response.json().dateUpdated || \"\");"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Editar dados da flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}",
+            "description": "Envie só os campos a mudar. expectedDateUpdated evita sobrescrever alteração de outra pessoa (409). Rode 'Ler flag' antes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Roteamento IBM/HR - PoC (editado via Postman)\",\n  \"tags\": \"poc, triagem\",\n  \"expectedDateUpdated\": \"{{flag_date_updated}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const fd=(pm.response.json().feature||{}).dateUpdated; if (fd) pm.collectionVariables.set(\"flag_date_updated\", fd);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Substituir regras (rollout HR)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}/rules",
+            "description": "Substitui TODAS as regras da flag pela lista enviada e publica. coverage de 0 a 1. Rode 'Ler flag' antes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedDateUpdated\": \"{{flag_date_updated}}\",\n  \"rules\": [\n    {\n      \"type\": \"rollout\",\n      \"value\": \"HR\",\n      \"coverage\": {{hr_coverage}},\n      \"hashAttribute\": \"id\",\n      \"allEnvironments\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p=Number(pm.variables.get('hr_percentual')); if (!Number.isFinite(p)||p<0||p>100) { pm.execution.skipRequest(); throw new Error('hr_percentual deve ser 0 a 100'); }",
+                  "pm.variables.set('hr_coverage',p/100);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Ativar flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}/toggle",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"environment\": \"{{ambiente}}\",\n  \"enabled\": true,\n  \"reason\": \"Teste via Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Desativar flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}/toggle",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"environment\": \"{{ambiente}}\",\n  \"enabled\": false,\n  \"reason\": \"Teste de contingência via Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Flag JSON: pré-visualizar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/spec/preview",
+            "description": "Mostra o que será criado/alterado (flag, regras, ambientes) sem mudar nada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"spec\": {\n    \"id\": \"{{flag_id}}\",\n    \"valueType\": \"string\",\n    \"defaultValue\": \"IBM\",\n    \"owner\": \"{{owner}}\",\n    \"environments\": {\n      \"{{ambiente}}\": true\n    },\n    \"rules\": [\n      {\n        \"type\": \"force\",\n        \"description\": \"VIP sempre HR\",\n        \"value\": \"HR\",\n        \"condition\": {\n          \"vip\": true\n        }\n      },\n      {\n        \"type\": \"rollout\",\n        \"value\": \"HR\",\n        \"percent\": {{hr_percentual}},\n        \"hashAttribute\": \"id\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.collectionVariables.set(\"spec_date_updated\", pm.response.json().dateUpdated || \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Flag JSON: aplicar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/spec/apply",
+            "description": "Cria a flag se não existir, ou altera só o que mudou. Rode a pré-visualização antes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedDateUpdated\": \"{{spec_date_updated}}\",\n  \"spec\": {\n    \"id\": \"{{flag_id}}\",\n    \"valueType\": \"string\",\n    \"defaultValue\": \"IBM\",\n    \"owner\": \"{{owner}}\",\n    \"environments\": {\n      \"{{ambiente}}\": true\n    },\n    \"rules\": [\n      {\n        \"type\": \"force\",\n        \"description\": \"VIP sempre HR\",\n        \"value\": \"HR\",\n        \"condition\": {\n          \"vip\": true\n        }\n      },\n      {\n        \"type\": \"rollout\",\n        \"value\": \"HR\",\n        \"percent\": {{hr_percentual}},\n        \"hashAttribute\": \"id\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Aplicado\", function () { pm.expect(pm.response.json().changes).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Flag JSON: exportar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_id}}/spec",
+            "description": ""
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Tem regras\", function () { pm.expect(pm.response.json().rules).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar flag auxiliar de teste",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{flag_auxiliar}}\",\n  \"owner\": \"{{owner}}\",\n  \"valueType\": \"boolean\",\n  \"defaultValue\": \"false\",\n  \"description\": \"Flag auxiliar sem impacto automático na triagem\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Arquivar flag auxiliar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_auxiliar}}/archive",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Excluir flag auxiliar arquivada",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/features/{{flag_auxiliar}}",
+            "description": "Exclusão permanente da flag auxiliar; execute isoladamente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirm\": \"{{flag_auxiliar}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - GrowthBook API direta (alterar pesos)",
+      "description": "Alternativa sem o console (a pasta 04 já altera regras via console). Chama a API administrativa direto. A alteração substitui todas as regras da flag por um rollout simples; não execute em uma flag com experimentos ou regras que deseja preservar.",
+      "item": [
+        {
+          "name": "Consultar flag atual",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gb_api_url}}/api/v2/features/{{flag_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{gb_secret_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Alterar distribuição IBM/HR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gb_api_url}}/api/v2/features/{{flag_id}}",
+            "description": "Defina hr_percentual (0–100) e permitir_substituir_regras=SIM. Substitui TODAS as regras da flag, em todos os ambientes. Uma resposta 202 pode exigir aprovação antes de publicar. Confira o payload do SDK e aguarde o polling.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{gb_secret_key}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"defaultValue\": \"IBM\",\n  \"rules\": [\n    {\n      \"type\": \"rollout\",\n      \"value\": \"HR\",\n      \"coverage\": {{hr_coverage}},\n      \"hashAttribute\": \"id\",\n      \"allEnvironments\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('permitir_substituir_regras') !== 'SIM') { pm.execution.skipRequest(); throw new Error('Operação bloqueada: confirme que é uma flag exclusiva de teste e defina permitir_substituir_regras=SIM.'); }",
+                  "const p=Number(pm.variables.get('hr_percentual')); if (!Number.isFinite(p)||p<0||p>100) { pm.execution.skipRequest(); throw new Error('hr_percentual deve ser 0 a 100'); }",
+                  "pm.variables.set('hr_coverage',p/100);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200 / 202\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 202]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Consultar payload SDK publicado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gb_sdk_url}}/api/features/{{sdk_client_key}}",
+            "description": "Use a mesma SDK connection configurada em GB_FEATURES_URL da triagem. Não requer a secret key."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Payload de features em texto claro\", function () { pm.expect(pm.response.json().features).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Verificar sincronização após publicação",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });",
+                  "pm.test(\"Sincronização online\", function () { pm.expect(pm.response.json().growthbook).to.eql(\"online\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Verificar nova distribuição",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/simular",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": {{quantidade}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Contagens consistentes\", function () { const j=pm.response.json(); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); pm.expect(j.aceitos+j.falhas).to.eql(j.count); });",
+                  "pm.test(\"Todos aceitos (fornecedores simulados ativos)\", function () { const j=pm.response.json(); pm.expect(j.falhas).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Experimentos e SDK (opcional)",
+      "description": "Exige sessão conectada. Data source e assignment query são opcionais (sem eles não há análise de métricas). Pesos em %, somando 100. Copie o ID retornado na criação para experimento_id.",
+      "item": [
+        {
+          "name": "Listar experimentos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Criar experimento vinculado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments",
+            "description": "Cria o experimento com pesos 90/10 e vincula no topo das regras da flag. Para análise de métricas, acrescente datasourceId e assignmentQueryId. Guarda o ID em experimento_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IBM vs HR\",\n  \"trackingKey\": \"{{tracking_key}}\",\n  \"owner\": \"{{owner}}\",\n  \"hashAttribute\": \"id\",\n  \"featureId\": \"{{flag_id}}\",\n  \"linkPosition\": \"first\",\n  \"coverage\": 100,\n  \"weights\": [\n    90,\n    10\n  ],\n  \"variations\": [\n    {\n      \"name\": \"IBM\",\n      \"value\": \"IBM\"\n    },\n    {\n      \"name\": \"HR\",\n      \"value\": \"HR\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.test(\"Vínculo sem erro\", function () { const j=pm.response.json(); pm.expect(j.link && j.link.error).to.not.be.ok; });",
+                  "const id=(pm.response.json().experiment||{}).id; if (id) pm.collectionVariables.set(\"experimento_id\", id);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Ler experimento",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Editar dados do experimento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IBM vs HR\",\n  \"hypothesis\": \"HR atende com a mesma qualidade\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Alterar pesos e cobertura",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}/traffic",
+            "description": "Pesos em % (um por variação, somam 100) e cobertura em %. Com o experimento rodando, reatribui parte dos usuários.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weights\": [\n    50,\n    50\n  ],\n  \"coverage\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Iniciar experimento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}/start",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Encerrar experimento como inconclusivo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}/stop",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"results\": \"inconclusive\",\n  \"reason\": \"Fim da PoC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Arquivar experimento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/experiments/{{experimento_id}}/archive",
+            "description": "Só depois de parado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "Avaliar usuário no SDK Node",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/sim/eval",
+            "description": "Avaliação administrativa; não encaminha ao fornecedor e não é teste offline.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientKey\": \"{{sdk_client_key}}\",\n  \"sdkHost\": \"{{gb_sdk_url}}\",\n  \"attributes\": {\n    \"id\": \"{{cliente_id}}\",\n    \"cliente_id\": \"{{cliente_id}}\"\n  },\n  \"engines\": [\n    \"node\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Contingência (executar manualmente em ordem)",
+      "description": "Primeiro sincronize uma configuração válida. Pare somente GrowthBook e aguarde a falha do polling (10 segundos por padrão, mais timeout). Não pare Java nem fornecedores. Reinicie apenas a triagem quando indicado e depois restaure GrowthBook. As requisições não desligam processos.",
+      "item": [
+        {
+          "name": "1 - Antes da falha: online",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });",
+                  "pm.test(\"Online\", function () { pm.expect(pm.response.json().growthbook).to.eql(\"online\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "2 - Após parar GrowthBook: offline",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });",
+                  "pm.test(\"Offline com cache\", function () { const j=pm.response.json(); pm.expect(j.growthbook).to.eql(\"offline\"); pm.expect(j.configuracao).to.be.oneOf([\"growthbook\",\"snapshot\"]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "3 - Encaminhar cliente com GrowthBook offline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Fornecedor válido\", function () { pm.expect(pm.response.json().fornecedor).to.be.oneOf([\"IBM\",\"HR\"]); });",
+                  "pm.test(\"Cliente aceito\", function () { pm.expect(pm.response.json().aceito).to.eql(true); });",
+                  "pm.test(\"Usou configuração em cache\", function () { pm.expect(pm.response.json().configuracao).to.be.oneOf([\"growthbook\",\"snapshot\"]); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "4 - Simular lote offline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/simular",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": {{quantidade}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Contagens consistentes\", function () { const j=pm.response.json(); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); pm.expect(j.aceitos+j.falhas).to.eql(j.count); });",
+                  "pm.test(\"Todos aceitos (fornecedores simulados ativos)\", function () { const j=pm.response.json(); pm.expect(j.falhas).to.eql(0); });",
+                  "pm.test(\"GrowthBook permanece offline\", function () { pm.expect(pm.response.json().estado.growthbook).to.eql(\"offline\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "5 - Após reiniciar somente Java: snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });",
+                  "pm.test(\"Snapshot recuperado\", function () { pm.expect(pm.response.json().configuracao).to.eql(\"snapshot\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "6 - Encaminhar após reinício offline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/triagem",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Fornecedor válido\", function () { pm.expect(pm.response.json().fornecedor).to.be.oneOf([\"IBM\",\"HR\"]); });",
+                  "pm.test(\"Cliente aceito\", function () { pm.expect(pm.response.json().aceito).to.eql(true); });",
+                  "pm.test(\"Snapshot usado\", function () { pm.expect(pm.response.json().configuracao).to.eql(\"snapshot\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        },
+        {
+          "name": "7 - Após restaurar GrowthBook: online",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Triagem operacional\", function () { pm.expect(pm.response.json().ok).to.eql(true); });",
+                  "pm.test(\"Estado de sincronização conhecido\", function () { pm.expect(pm.response.json().growthbook).to.be.oneOf([\"online\",\"offline\",\"aguardando\",\"desabilitado\"]); });",
+                  "pm.test(\"Sincronização recuperada\", function () { const j=pm.response.json(); pm.expect(j.growthbook).to.eql(\"online\"); pm.expect(j.configuracao).to.eql(\"growthbook\"); });"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Clientes na coleção MongoDB",
+      "description": "Exige a triagem com MONGO_URI. Sem MONGO_URI as rotas de coleção respondem 400. Cada decisão também é gravada em triagem.decisoes.",
+      "item": [
+        {
+          "name": "Estado do MongoDB",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/health",
+            "description": ""
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"MongoDB online\", function () { pm.expect(pm.response.json().mongo.estado).to.be.oneOf([\"online\",\"conectando\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gravar clientes na coleção",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/colecao/clientes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientes\": [\n    {\n      \"cliente_id\": \"pm-1\",\n      \"pais\": \"BR\",\n      \"segmento\": \"atacado\",\n      \"vip\": false\n    },\n    {\n      \"cliente_id\": \"pm-2\",\n      \"pais\": \"BR\",\n      \"segmento\": \"varejo\",\n      \"vip\": true\n    },\n    {\n      \"cliente_id\": \"pm-3\",\n      \"pais\": \"CL\",\n      \"segmento\": \"atacado\",\n      \"idade\": 67\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.test(\"Inseridos\", function () { pm.expect(pm.response.json().inseridos).to.eql(3); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar clientes da coleção (filtro)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/colecao/clientes?limite=20&filtro=%7B%22segmento%22%3A%22atacado%22%7D",
+            "description": "filtro é um JSON de consulta MongoDB, codificado na URL (aqui {\"segmento\":\"atacado\"})."
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Retorna lista\", function () { pm.expect(pm.response.json().clientes).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Processar coleção na triagem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{triagem_url}}/colecao/processar",
+            "description": "A triagem lê os clientes direto do MongoDB e encaminha cada um.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filtro\": {\n    \"segmento\": \"atacado\"\n  },\n  \"limite\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"Fonte colecao\", function () { const j=pm.response.json(); pm.expect(j.fonte).to.eql(\"colecao\"); pm.expect(j.fornecedores.IBM+j.fornecedores.HR).to.eql(j.count); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Processar coleção via console",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{console_url}}/api/triagem/colecao/processar",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filtro\": {\n    \"segmento\": \"atacado\"\n  },\n  \"limite\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "strictSSL": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status esperado: 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "console_url",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "triagem_url",
+      "value": "http://127.0.0.1:8093",
+      "type": "string"
+    },
+    {
+      "key": "ibm_url",
+      "value": "http://127.0.0.1:8094",
+      "type": "string"
+    },
+    {
+      "key": "hr_url",
+      "value": "http://127.0.0.1:8095",
+      "type": "string"
+    },
+    {
+      "key": "gb_api_url",
+      "value": "https://api.growthbook.io",
+      "type": "string"
+    },
+    {
+      "key": "gb_sdk_url",
+      "value": "https://cdn.growthbook.io",
+      "type": "string"
+    },
+    {
+      "key": "flag_id",
+      "value": "fornecedor-triagem",
+      "type": "string"
+    },
+    {
+      "key": "flag_auxiliar",
+      "value": "postman-teste-auxiliar",
+      "type": "string"
+    },
+    {
+      "key": "ambiente",
+      "value": "production",
+      "type": "string"
+    },
+    {
+      "key": "owner",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cliente_id",
+      "value": "cliente-teste-001",
+      "type": "string"
+    },
+    {
+      "key": "quantidade",
+      "value": "100",
+      "type": "string"
+    },
+    {
+      "key": "hr_percentual",
+      "value": "10",
+      "type": "string"
+    },
+    {
+      "key": "permitir_substituir_regras",
+      "value": "NAO",
+      "type": "string"
+    },
+    {
+      "key": "tracking_key",
+      "value": "ibm-hr-postman",
+      "type": "string"
+    },
+    {
+      "key": "datasource_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "assignment_query_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "experimento_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "flag_date_updated",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sdk_client_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "gb_secret_key",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "spec_date_updated",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "protocolProfileBehavior": {
+    "strictSSL": false
+  }
+}

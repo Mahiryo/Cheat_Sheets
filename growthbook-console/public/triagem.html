@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simulador de triagem IBM / HR</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/triagem.js"></script>
+  </head>
+  <body>
+    <p><a href="index.html">← Console GrowthBook</a></p>
+
+    <h1>Simulador de triagem</h1>
+
+    <p class="muted">
+      Cada cliente é um JSON. Todos os campos viram atributos do SDK na triagem Java (para as condições das
+      regras), o cliente inteiro é repassado ao fornecedor, e cada decisão é gravada no MongoDB.
+    </p>
+
+    <div id="msg" role="status" aria-live="polite"></div>
+
+    <fieldset>
+      <legend>Estado da triagem</legend>
+      <span class="route" data-route="triagemHealth"></span>
+
+      <div class="toolbar">
+        <button type="button" id="bHealth">Atualizar</button>
+      </div>
+
+      <div id="health" class="kv" aria-live="polite">Consultando...</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>1. Origem dos clientes</legend>
+
+      <div class="tabs" role="tablist">
+        <button type="button" data-source="gerar" aria-selected="true">Gerar no simulador</button>
+        <button type="button" data-source="colecao" aria-selected="false">Carregar da coleção MongoDB</button>
+        <button type="button" data-source="manual" aria-selected="false">Colar / editar JSON</button>
+      </div>
+
+      <div data-source-panel="gerar">
+        <p class="muted">Modelo dos clientes:</p>
+
+        <div class="split">
+          <div id="templateEditor"></div>
+
+          <pre id="templateHelp"></pre>
+        </div>
+
+        <div class="toolbar">
+          <label>
+            Quantidade
+            <input id="genCount" type="number" min="1" max="5000" value="100" />
+          </label>
+          <label>
+            Começar {seq} em
+            <input id="genStart" type="number" min="1" value="1" />
+          </label>
+          <button type="button" id="bGenerate" class="primary">Gerar clientes</button>
+        </div>
+      </div>
+
+      <div data-source-panel="colecao" hidden>
+        <span class="route" data-route="colecaoListar"></span>
+
+        <p class="muted">
+          Filtro MongoDB (vazio = todos), ex.: {"segmento": "atacado"} ou {"idade": {"$gte": 60}}
+        </p>
+
+        <div id="filterEditor"></div>
+
+        <div class="toolbar">
+          <label>
+            Carregar até
+            <input id="loadLimit" type="number" min="1" max="200" value="50" />
+          </label>
+          <button type="button" id="bLoad">Carregar no editor</button>
+          <span id="collectionTotal" class="muted"></span>
+        </div>
+      </div>
+
+      <div data-source-panel="manual" hidden>
+        <p class="muted">Edite a lista abaixo diretamente. Cada item precisa de cliente_id.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>
+        2. Clientes (JSON)
+        <span id="clientCount" class="muted"></span>
+      </legend>
+
+      <div id="clientsEditor"></div>
+
+      <div class="toolbar">
+        <button type="button" id="bSend" class="primary">Encaminhar à triagem</button>
+        <button type="button" id="bSave">Salvar na coleção MongoDB</button>
+        <span class="route inline" data-route="triagemLote, colecaoSalvar"></span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Processar a coleção MongoDB na triagem</legend>
+      <span class="route" data-route="colecaoProcessar"></span>
+
+      <p class="muted">
+        A triagem lê os clientes direto da coleção (sem passar pelo editor) e encaminha cada um. Usa o mesmo
+        filtro da aba "Carregar da coleção".
+      </p>
+
+      <div class="toolbar">
+        <label>
+          Limite
+          <input id="processLimit" type="number" min="1" max="5000" value="500" />
+        </label>
+        <button type="button" id="bProcess" class="primary">Processar coleção</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Cliente único</legend>
+      <span class="route" data-route="triagemCliente"></span>
+
+      <div class="split">
+        <div id="singleEditor"></div>
+
+        <pre id="singleResult" class="muted">O resultado aparece aqui.</pre>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" id="bSingle">Encaminhar cliente</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Resultado</legend>
+
+      <div id="summary" aria-live="polite"><p class="muted">Nenhum lote enviado ainda.</p></div>
+
+      <div class="scroll"><table id="sample"></table></div>
+    </fieldset>
+  </body>
+</html>

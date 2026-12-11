@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Console GrowthBook</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <h1>Console GrowthBook</h1>
+
+    <p><a href="triagem.html">Simular direcionamento real de clientes (IBM / HR)</a></p>
+    <div id="msg" role="status" aria-live="polite"></div>
+
+    <section id="gate" hidden>
+      <fieldset>
+        <legend>Conectar API do GrowthBook (obrigatório)</legend>
+        <span class="route" data-route="connect"></span>
+
+        <form id="fConnect">
+          <label>
+            API host
+            <input id="cHost" size="34" required />
+          </label>
+          <label>
+            Secret key
+            <input id="cKey" type="password" size="34" placeholder="secret_..." autocomplete="off" />
+          </label>
+          <label>
+            SDK host
+            <input id="cSdk" size="30" placeholder="https://cdn.growthbook.io" />
+          </label>
+          <label>
+            <input id="cTls" type="checkbox" />
+            Verificar TLS (desmarcado = ignora cadeia de certificados)
+          </label>
+          <button>Conectar</button>
+          <div class="muted" id="cHint"></div>
+        </form>
+      </fieldset>
+    </section>
+
+    <section id="main" hidden>
+      <div class="muted">
+        Conectado a
+        <b id="sHost"></b>
+        · TLS
+        <span id="sTls"></span>
+        · ambientes:
+        <span id="sEnvs"></span>
+        · MySQL:
+        <span id="sDb">desconectado</span>
+        · SDKs:
+        <span id="sEngines"></span>
+        <button id="bDisc">Desconectar</button>
+      </div>
+
+      <nav>
+        <button data-tab="flags" aria-selected="true">Flags</button>
+        <button data-tab="exps" aria-selected="false">Experimentos</button>
+        <button data-tab="sim" aria-selected="false">Simulação</button>
+        <button data-tab="data" aria-selected="false" data-requires="db">Dados (MySQL)</button>
+        <button data-tab="log" aria-selected="false">Log da API</button>
+        <button data-tab="methods" aria-selected="false">Métodos</button>
+      </nav>
+
+      <div data-panel="flags">
+        <details id="flagJson" class="panel" open>
+          <summary>Flag como JSON — cria ou edita a flag, as regras e os ambientes de uma vez</summary>
+          <span class="route" data-route="exportSpec, previewSpec, applySpec"></span>
+
+          <div class="toolbar">
+            <select id="specTemplate" aria-label="Modelo"></select>
+            <select id="specFlag" aria-label="Carregar flag existente"></select>
+            <button type="button" id="bSpecPreview">Pré-visualizar</button>
+            <button type="button" id="bSpecApply" class="primary">Aplicar no GrowthBook</button>
+          </div>
+
+          <p class="muted">
+            Valores em JSON nativo (true, "IBM", 10, {"timeoutMs": 3000}). Condições como objeto, rollout em
+            percent (0–100), experimento pela tracking key. "Aplicar" sempre pré-visualiza antes.
+          </p>
+
+          <div class="split">
+            <div id="specEditor"></div>
+            <div id="specResult" aria-live="polite"></div>
+          </div>
+
+          <details>
+            <summary>Formato completo</summary>
+
+            <pre id="specHelp"></pre>
+          </details>
+        </details>
+
+        <fieldset>
+          <legend>Nova feature flag (nasce desligada em todos os ambientes)</legend>
+          <span class="route" data-route="createFeature"></span>
+
+          <form id="fFlag">
+            <label>
+              Chave*
+              <input name="id" required pattern="[a-zA-Z0-9_.:\|\-]+" placeholder="checkout-express-pay" />
+            </label>
+            <label>
+              Owner*
+              <input name="owner" required placeholder="nome@empresa.com" />
+            </label>
+            <label>
+              Tipo
+              <select name="valueType">
+                <option>boolean</option>
+                <option>string</option>
+                <option>number</option>
+                <option>json</option>
+              </select>
+            </label>
+            <label>
+              Valor padrão
+              <input name="defaultValue" value="false" />
+            </label>
+            <label>
+              Descrição
+              <input name="description" size="30" />
+            </label>
+            <label>
+              Tags
+              <input name="tags" placeholder="a, b" />
+            </label>
+            <label>
+              Projeto
+              <input name="project" placeholder="prj_... (opcional)" />
+            </label>
+
+            <br />
+            <label>
+              Regra
+              <select name="ruleType">
+                <option value="">nenhuma</option>
+                <option value="force">forçar valor</option>
+                <option value="rollout">rollout %</option>
+              </select>
+            </label>
+            <label>
+              Valor da regra
+              <input name="ruleValue" value="true" />
+            </label>
+            <label>
+              Rollout %
+              <input name="coverage" type="number" min="0" max="100" step="0.1" value="10" />
+            </label>
+            <label>
+              Hash attribute
+              <input name="hashAttribute" value="id" size="10" />
+            </label>
+            <label>
+              Condição (JSON)
+              <input name="condition" size="24" placeholder='{"country":"BR"}' />
+            </label>
+            <button>Criar flag</button>
+          </form>
+        </fieldset>
+
+        <fieldset id="flagEditor" hidden>
+          <legend>
+            Editar flag
+            <code id="edTitle"></code>
+            <button type="button" id="bEditorJson">Abrir como JSON</button>
+            <button type="button" id="bCloseEditor">Fechar</button>
+          </legend>
+
+          <h3>Dados</h3>
+          <span class="route" data-route="getFeature, updateFeature"></span>
+
+          <form id="fFlagMeta">
+            <label>
+              Descrição
+              <input name="description" size="40" />
+            </label>
+            <label>
+              Owner
+              <input name="owner" size="24" />
+            </label>
+            <label>
+              Tags
+              <input name="tags" size="20" placeholder="a, b" />
+            </label>
+            <label>
+              Valor padrão
+              <span id="edDefault"></span>
+            </label>
+            <button>Salvar dados</button>
+          </form>
+
+          <h3>Regras</h3>
+          <span class="route" data-route="saveRules"></span>
+
+          <p class="muted">
+            A primeira regra (de cima para baixo) que casar com o usuário define o valor; sem regra que case,
+            vale o valor padrão. Rollout/experimento usam o
+            <i>hash attribute</i>
+            (ex.:
+            <code>id</code>
+            ) para manter o mesmo usuário no mesmo grupo. "Salvar regras" substitui TODAS as regras da flag e
+            publica em seguida.
+          </p>
+          <div id="edRules"></div>
+
+          <p>
+            Adicionar:
+            <button type="button" data-add-rule="force">+ forçar valor</button>
+            <button type="button" data-add-rule="rollout">+ rollout %</button>
+            <button type="button" data-add-rule="experiment-ref">+ experimento</button>
+          </p>
+
+          <p>
+            <button type="button" id="bSaveRules">Salvar regras</button>
+            <button type="button" id="bDiscardRules">Descartar alterações</button>
+            <span id="rulesDirty" class="err"></span>
+          </p>
+        </fieldset>
+
+        <span class="route" data-route="listFeatures, toggleFeature, archiveFeature, deleteFeature"></span>
+
+        <p>
+          <button id="bFlags">Recarregar</button>
+          <label>
+            <input id="showArch" type="checkbox" />
+            Mostrar arquivadas
+          </label>
+          <label>
+            Buscar
+            <input id="qFlag" />
+          </label>
+        </p>
+
+        <p class="muted">
+          Fluxo de exclusão: Arquivar (desliga em todos os ambientes) → marcar "Mostrar arquivadas" → Excluir
+          (digitar a chave).
+        </p>
+        <div class="scroll"><table id="tFlags"></table></div>
+      </div>
+
+      <div data-panel="exps" hidden>
+        <fieldset>
+          <legend>Novo experimento</legend>
+          <span class="route" data-route="createExperiment"></span>
+          <span class="route" data-route="listDataSources"></span>
+
+          <form id="fExp">
+            <label>
+              Nome*
+              <input name="name" required />
+            </label>
+            <label>
+              Tracking key*
+              <input name="trackingKey" required />
+            </label>
+            <label>
+              Owner*
+              <input name="owner" required />
+            </label>
+            <label>
+              Hipótese
+              <input name="hypothesis" size="40" />
+            </label>
+
+            <br />
+            <label>
+              Data source
+              <select name="datasourceId" id="eDs"></select>
+            </label>
+            <label>
+              Assignment query
+              <select name="assignmentQueryId" id="eAq"></select>
+            </label>
+            <label>
+              Hash attribute
+              <input name="hashAttribute" value="id" size="10" />
+            </label>
+
+            <br />
+            <label>
+              Vincular à flag
+              <select name="featureId" id="eFlag"></select>
+            </label>
+            <label>
+              Posição da regra
+              <select name="linkPosition">
+                <option value="last">no fim das regras</option>
+                <option value="first">no topo (vence as outras)</option>
+              </select>
+            </label>
+            <label>
+              Cobertura %
+              <input name="coverage" type="number" min="0" max="100" step="0.1" value="100" />
+            </label>
+
+            <p class="muted">
+              Sem data source o experimento divide o tráfego normalmente pelo SDK; só não há análise de
+              métricas no GrowthBook.
+            </p>
+            <div>Variações (nome · valor que a flag assume · peso %):</div>
+
+            <table id="tVars"></table>
+            <div class="muted" id="varSum"></div>
+            <button type="button" id="bAddVar">+ variação</button>
+            <button>Criar experimento</button>
+          </form>
+        </fieldset>
+
+        <fieldset id="expEditor" hidden>
+          <legend>
+            Editar experimento
+            <code id="exTitle"></code>
+            <button type="button" id="bCloseExp">Fechar</button>
+          </legend>
+
+          <h3>Dados</h3>
+          <span class="route" data-route="getExperiment, updateExperiment"></span>
+
+          <form id="fExpMeta">
+            <label>
+              Nome
+              <input name="name" size="24" />
+            </label>
+            <label>
+              Owner
+              <input name="owner" size="24" />
+            </label>
+            <label>
+              Hash attribute
+              <input name="hashAttribute" size="10" />
+            </label>
+            <label>
+              Tags
+              <input name="tags" size="16" />
+            </label>
+
+            <br />
+            <label>
+              Hipótese
+              <input name="hypothesis" size="60" />
+            </label>
+            <button>Salvar dados</button>
+          </form>
+
+          <h3>Tráfego (fase atual)</h3>
+          <span class="route" data-route="updateTraffic"></span>
+
+          <form id="fExpTraffic">
+            <div id="exWeights"></div>
+            <label>
+              Cobertura %
+              <input name="coverage" type="number" min="0" max="100" step="0.1" />
+            </label>
+            <span class="muted" id="exSum"></span>
+
+            <p class="muted" id="exWarn"></p>
+            <button>Salvar pesos e cobertura</button>
+          </form>
+        </fieldset>
+
+        <span
+          class="route"
+          data-route="listExperiments, startExperiment, stopExperiment, archiveExperiment"
+        ></span>
+
+        <p>
+          <button id="bExps">Recarregar</button>
+          <label>
+            Status
+            <select id="eStatus">
+              <option value="">todos</option>
+              <option>draft</option>
+              <option>running</option>
+              <option>stopped</option>
+            </select>
+          </label>
+        </p>
+        <div class="scroll"><table id="tExps"></table></div>
+      </div>
+
+      <div data-panel="sim" hidden>
+        <fieldset>
+          <legend>Fonte das flags (SDK)</legend>
+          <span class="route" data-route="listSdkConnections"></span>
+          <label>
+            SDK connection
+            <select id="sdkConn"></select>
+          </label>
+          <label>
+            SDK host
+            <input id="sdkHost" size="30" />
+          </label>
+          <label>
+            Decryption key
+            <input id="sdkDec" size="20" placeholder="se o payload for criptografado" />
+          </label>
+          <button id="bSdk">Recarregar conexões</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Motores de SDK (onde a avaliação roda)</legend>
+          <span class="route" data-route="enginesHealth"></span>
+
+          <p class="muted">
+            JavaScript roda dentro do servidor. Java é o serviço da pasta
+            <code>sdk-sidecars/java</code>
+            , habilitado com
+            <code>SDK_JAVA_URL</code>
+            no .env.
+          </p>
+          <button id="bHealth">Verificar motores</button>
+          <div id="engineHealth"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Simular novos usuários entrando nos experimentos</legend>
+          <span class="route" data-route="runSimulation"></span>
+
+          <form id="fSim">
+            <label>
+              SDK
+              <select name="engine" id="simEngine"></select>
+            </label>
+            <label>
+              Usuários
+              <input name="count" type="number" min="1" max="50000" value="1000" />
+            </label>
+            <label>
+              Espalhar nos últimos (dias)
+              <input name="days" type="number" min="0" value="7" />
+            </label>
+            <label>
+              Países
+              <input name="countries" value="BR,US,PT" />
+            </label>
+            <label>
+              Planos
+              <input name="plans" value="free,pro" />
+            </label>
+            <label>
+              Atributos extras (JSON)
+              <input name="extraAttributes" size="24" placeholder='{"browser":"chrome"}' />
+            </label>
+
+            <br />
+            <label>
+              <input name="conv" type="checkbox" checked />
+              Simular compras
+            </label>
+            <label>
+              Conversão base %
+              <input name="base" type="number" step="0.1" value="5" />
+            </label>
+            <label>
+              Lift das variantes %
+              <input name="lift" type="number" step="1" value="10" />
+            </label>
+            <label data-requires="db">
+              <input name="writeDb" type="checkbox" />
+              Gravar no MySQL (experiment_viewed, sim_users, purchases)
+            </label>
+            <button>Rodar simulação</button>
+          </form>
+          <div id="simOut"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Avaliar um usuário (compara os SDKs marcados)</legend>
+          <span class="route" data-route="evaluateUser"></span>
+
+          <form id="fEval">
+            <div>
+              Enviar para:
+              <span id="evalEngines"></span>
+            </div>
+            <label>
+              Atributos (JSON)
+              <input name="attrs" size="60" value='{"id":"user-123","country":"BR","plan":"free"}' />
+            </label>
+            <button>Avaliar</button>
+          </form>
+          <div id="evalOut"></div>
+        </fieldset>
+      </div>
+
+      <div data-panel="data" data-requires="db" hidden>
+        <fieldset>
+          <legend>Conexão MySQL</legend>
+          <span class="route" data-route="connectMySQL, setupTables"></span>
+
+          <form id="fDb">
+            <label>
+              Host
+              <input name="host" />
+            </label>
+            <label>
+              Porta
+              <input name="port" />
+            </label>
+            <label>
+              Usuário
+              <input name="user" />
+            </label>
+            <label>
+              Senha
+              <input name="password" type="password" autocomplete="off" />
+            </label>
+            <label>
+              Database
+              <input name="database" />
+            </label>
+            <label>
+              SSL
+              <select name="ssl">
+                <option value="disabled">desativado</option>
+                <option value="insecure">ativo, sem validar cadeia</option>
+                <option value="verify">ativo, validando</option>
+              </select>
+            </label>
+            <button>Conectar</button>
+            <button type="button" id="bSetup">Criar tabelas de simulação</button>
+          </form>
+        </fieldset>
+
+        <fieldset>
+          <legend>Query (somente leitura)</legend>
+          <span class="route" data-route="listPresets, runQuery"></span>
+          <label>
+            Modelos
+            <select id="presets"></select>
+          </label>
+          <textarea id="sql" rows="7" spellcheck="false">SHOW TABLES</textarea>
+
+          <p>
+            <button id="bRun">Executar (Ctrl+Enter)</button>
+            <button id="bCsv">Copiar CSV</button>
+            <span id="qInfo" class="muted"></span>
+          </p>
+          <div class="scroll"><table id="tRes"></table></div>
+        </fieldset>
+      </div>
+
+      <div data-panel="log" hidden>
+        <span class="route" data-route="getLog, clearLog"></span>
+
+        <p>
+          <button id="bLog">Recarregar</button>
+          <button id="bLogClr">Limpar</button>
+        </p>
+        <div class="scroll"><table id="tLog"></table></div>
+      </div>
+
+      <div data-panel="methods" hidden>
+        <p class="muted">
+          Cada ação da tela chama uma função de
+          <code>js/api.js</code>
+          , que chama uma rota do servidor (
+          <code>routes/*.js</code>
+          ), que chama um método de
+          <code>lib/growthbook-api.js</code>
+          (um por endpoint do GrowthBook).
+        </p>
+        <div class="scroll"><table id="tMethods"></table></div>
+      </div>
+    </section>
+  </body>
+</html>

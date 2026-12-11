@@ -1,0 +1,23 @@
+{
+  "name": "growthbook-console",
+  "version": "4.0.0",
+  "description": "Console de controle do GrowthBook (flags, regras, experimentos) + triagem Java IBM/HR",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "sdk:java:build": "cd sdk-sidecars/java && mvn -q package",
+    "sdk:java": "java -jar sdk-sidecars/java/target/growthbook-sdk-sidecar.jar",
+    "triagem": "java -cp sdk-sidecars/java/target/growthbook-sdk-sidecar.jar console.TriagemServer",
+    "fornecedores": "java -cp sdk-sidecars/java/target/growthbook-sdk-sidecar.jar console.Fornecedores"
+  },
+  "dependencies": {
+    "@growthbook/growthbook": "2.2.0",
+    "express": "5.3.0",
+    "mysql2": "3.15.3",
+    "undici": "7.16.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}
